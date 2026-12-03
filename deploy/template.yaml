@@ -58,6 +58,9 @@ parameters:
   value: "0 9 * * 1-5"
 - name: KEDA_CRON_END
   value: "0 23 * * 1-5"
+- name: KEDA_ANNOTATIONS
+  description: 'JSON map rendered as ScaledObject metadata annotations. Pass {"autoscaling.keda.sh/paused-replicas":"0"} to scale the target to zero and keep it paused; removing the override restores cron scheduling. Do not pass {"autoscaling.keda.sh/paused":"true"} alone: it freezes the current replica count, which is not necessarily zero.'
+  value: '{}'
 - name: BOT_CPU_REQUEST
   value: "250m"
 - name: BOT_MEMORY_REQUEST
@@ -335,6 +338,7 @@ objects:
   kind: ScaledObject
   metadata:
     name: ${BOT_NAME}-cron-scaler
+    annotations: ${{KEDA_ANNOTATIONS}}
     labels:
       app.kubernetes.io/name: ${BOT_NAME}
       app.kubernetes.io/part-of: devbot
