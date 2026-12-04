@@ -24,8 +24,8 @@ and app-interface registration are untouched.
   app-interface SaaS file `hcc-orchestrator-agent-dev-deploy.yml` parameters
   plus the legacy template defaults.
 - `dev-bot` gitlink moves `d975996` → `394edfd` → `6b4f296` → `f23332e` →
-  `d33b895` (top-level profile `env` support, dispatcher profile discovery
-  with required `image`, registered TypeScript preflights, KEDA-style schedule
+  `d33b895` → `463ec7c` (top-level profile `env` support, dispatcher profile
+  discovery with required `image`, registered TypeScript preflights, KEDA-style schedule
   evaluation — the `a113ed3` state originally proposed by konflux PR #27 —
   plus the merged rehor PR #678 fixes: the deployment-provided Jira bot
   identity as the default for the shared sprint/kanban preflights, and the
@@ -40,19 +40,25 @@ and app-interface registration are untouched.
   changes after `f23332e` through rehor #714 that matter to this profile:
   the runtime-agnostic GitLab transport guidance (#695) and retry
   hardening for the GitHub release downloads (`tini` binaries) during
-  image builds (#706). The profile-declared egress, per-profile services
-  gateway, and preflight parameter secret rendering added in that span are
-  additive and unused by this profile. `d33b895` is the source pin for this draft, not a claim
+  image builds (#706). `463ec7c` adds only rehor #709 (dashboard instance
+  search by Jira label and short handles) and #713 (defer Jenkins recovery
+  on partial snapshots and add safe preflight diagnostics) over `d33b895`;
+  neither changes this profile's declared preflights (`gh-pr-status`,
+  `gl-mr-status`, `jira-kanban`) or its configuration. The profile-declared
+  egress, per-profile services gateway, and preflight parameter secret
+  rendering added in that span are additive and unused by this profile.
+  `463ec7c` is the source pin for this draft, not a claim
   about the deployed image: the stage dispatcher was observed at `d33b895`
   on 2026-12-03 and later at `463ec7c` (rehor #713) after app-interface
-  !221858 merged, and it strictly contains `f23332e`, `6b4f296`
+  !221858 merged, and it strictly contains `d33b895`, `f23332e`, `6b4f296`
   (rehor #679), `394edfd` (rehor #678),
   `a113ed3` (rehor #674), and `9744f72` — the dev-bot revision proposed by
-  open konflux PR #27 as of 2026-12-03. Both PRs edit the same `dev-bot`
-  gitlink and can conflict: if PR #27 lands first, rebase this draft
-  keeping `d33b895`; if this draft lands first, PR #27 should be
-  superseded or resolved preserving `d33b895` — never roll the gitlink
-  back to `9744f72`.
+  konflux PR #27 as of 2026-12-03. Konflux PR #27 has since advanced to
+  this same `463ec7c` gitlink, so both PRs now carry identical `dev-bot`
+  trees. That overlapping file has the same content on both sides, so Git
+  merges them cleanly; whichever lands first makes the other's gitlink hunk
+  redundant. Drop that hunk when rebasing — never roll the gitlink back to
+  an older revision.
 - Model tiering on the existing native roles (no roles added, no prompts
   duplicated, permissions untouched):
   - `orchestrator-coordinator` stays `rehor-openai/gpt-6.1-sol` (coordination).
@@ -92,11 +98,13 @@ explicit decision with its own auth, egress, and verification gates.
 
 1. Rehor core: rehor PR #678 (bot-assigned Jira intake, sandbox screenshot
    uploads) is merged as `394edfd`, rehor PR #679 (instance env to preflights
-   as one unit) is merged as `6b4f296`, and the pin now sits at `d33b895`, a
-   merged rehor `master` revision and the source pin for this draft. The
+   as one unit) is merged as `6b4f296`, and the pin now sits at `463ec7c`, a
+   merged rehor `master` revision and the source pin for this draft; it adds
+   rehor #709 (dashboard instance search) and #713 (partial-snapshot Jenkins
+   recovery and diagnostics) over `d33b895`. The
    stage dispatcher was observed at `d33b895` on 2026-12-03 and later at
    `463ec7c` (rehor #713) after app-interface !221858 merged; the gate is a
-   deployed stage revision that is `d33b895` or a compatible descendant
+   deployed stage revision that is `463ec7c` or a compatible descendant
    (the exact pin itself is compatible), not equality, so recheck the
    running revision before enrollment. Still required: rebuild and promote this repository's runner
    image from the same revision with the OpenCode V2 closure. The profile
