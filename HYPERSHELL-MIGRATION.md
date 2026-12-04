@@ -12,7 +12,8 @@ and app-interface registration are untouched.
 ## Profile changes
 
 - `instance/hcc-orchestrator-config/agent/instance.yaml` declares the
-  dispatcher profile fields: `image` (repository + placeholder `latest` tag),
+  dispatcher profile fields: `image` (repository + `latest` tag, matching
+  fleet convention),
   top-level non-secret `env` identity (`BOT_INSTANCE_ID`, `BOT_LABEL`,
   `BOT_BOARD_NAME`, `BOT_JIRA_PROJECT`, `BOT_CONFIG_PATH`,
   `BOT_EXECUTION_ENGINE`), explicit `preflights`
@@ -22,21 +23,35 @@ and app-interface registration are untouched.
   (Mon–Fri 09:00–23:00 Europe/Prague). Source of the live values: the
   app-interface SaaS file `hcc-orchestrator-agent-dev-deploy.yml` parameters
   plus the legacy template defaults.
-- `dev-bot` gitlink moves `d975996` → `394edfd` → `6b4f296` → `f23332e`
-  (top-level profile `env` support, dispatcher profile discovery with required
-  `image`, registered TypeScript preflights, KEDA-style schedule evaluation —
-  the `a113ed3` state proposed by open konflux PR #27 — plus the merged rehor
-  PR #678 fixes: the deployment-provided Jira bot identity as the default for
-  the shared sprint/kanban preflights, and the browser preset screenshot
-  upload helper wired to the service gateway — the merged rehor PR #679
-  change: the profile's approved non-secret `env` reaches the registered
-  TypeScript preflights as one read-only `instanceEnv` unit — and the current
-  `master` tip `f23332e`, which adds rehor #680 (more registered TypeScript
+- `dev-bot` gitlink moves `d975996` → `394edfd` → `6b4f296` → `f23332e` →
+  `d33b895` (top-level profile `env` support, dispatcher profile discovery
+  with required `image`, registered TypeScript preflights, KEDA-style schedule
+  evaluation — the `a113ed3` state originally proposed by konflux PR #27 —
+  plus the merged rehor PR #678 fixes: the deployment-provided Jira bot
+  identity as the default for the shared sprint/kanban preflights, and the
+  browser preset screenshot upload helper wired to the service gateway — the
+  merged rehor PR #679 change: the profile's approved non-secret `env`
+  reaches the registered TypeScript preflights as one read-only `instanceEnv`
+  unit — `f23332e`, which adds rehor #680 (more registered TypeScript
   preflights), #681 (tier-2 sandbox secret rendering), #682 (runner identity
   header encoding fix), #683 (Grype Brotli fix), and #688 (sandbox env
-  delivery)). `f23332e` is the current rehor `master` tip and strictly
-  contains `6b4f296` (rehor #679), `394edfd` (rehor #678), and `a113ed3`
-  (rehor #674), so konflux PR #27 can land before or after this draft.
+  delivery) — and `d33b895`, a merged rehor `master` revision with selected
+  changes after `f23332e` through rehor #714 that matter to this profile:
+  the runtime-agnostic GitLab transport guidance (#695) and retry
+  hardening for the GitHub release downloads (`tini` binaries) during
+  image builds (#706). The profile-declared egress, per-profile services
+  gateway, and preflight parameter secret rendering added in that span are
+  additive and unused by this profile. `d33b895` is the source pin for this draft, not a claim
+  about the deployed image: the stage dispatcher was observed at `d33b895`
+  on 2026-12-03 and later at `463ec7c` (rehor #713) after app-interface
+  !221858 merged, and it strictly contains `f23332e`, `6b4f296`
+  (rehor #679), `394edfd` (rehor #678),
+  `a113ed3` (rehor #674), and `9744f72` — the dev-bot revision proposed by
+  open konflux PR #27 as of 2026-12-03. Both PRs edit the same `dev-bot`
+  gitlink and can conflict: if PR #27 lands first, rebase this draft
+  keeping `d33b895`; if this draft lands first, PR #27 should be
+  superseded or resolved preserving `d33b895` — never roll the gitlink
+  back to `9744f72`.
 - Model tiering on the existing native roles (no roles added, no prompts
   duplicated, permissions untouched):
   - `orchestrator-coordinator` stays `rehor-openai/gpt-6.1-sol` (coordination).
@@ -55,13 +70,24 @@ and app-interface registration are untouched.
 
 1. Rehor core: rehor PR #678 (bot-assigned Jira intake, sandbox screenshot
    uploads) is merged as `394edfd`, rehor PR #679 (instance env to preflights
-   as one unit) is merged as `6b4f296`, and the pin now sits at `f23332e`,
-   the current rehor `master` tip. Still required: deploy a dispatcher image
-   built from `f23332e`+ and rebuild and
-   promote this repository's runner image from the same revision with the
-   OpenCode V2 closure, then pin the exact digest instead of the `latest`
-   placeholder. A green Konflux build is not by itself proof of a deployed
-   or promoted image — verify the promoted quay tag/digest and the running
+   as one unit) is merged as `6b4f296`, and the pin now sits at `d33b895`, a
+   merged rehor `master` revision and the source pin for this draft. The
+   stage dispatcher was observed at `d33b895` on 2026-12-03 and later at
+   `463ec7c` (rehor #713) after app-interface !221858 merged; the gate is a
+   deployed stage revision compatible with the pin (strictly containing
+   `d33b895`), not equality, so recheck the running revision before
+   enrollment. Still required: rebuild and promote this repository's runner
+   image from the same revision with the OpenCode V2 closure. The profile
+   deliberately keeps the `latest` image tag, matching fleet convention:
+   before enrollment, confirm `latest` resolves to the promoted build
+   containing the merged compatible profile and runtime, and record the
+   resolved digest as evidence, repeating the check whenever the tag or
+   the profile changes. The dispatcher profile accepts only
+   `repository:tag` (no `@digest` form); a tag is mutable, and upstream
+   `main` configuration can advance ahead of the image during
+   build/promotion lag, so the recorded digest is drift evidence, not a
+   guarantee. A green Konflux build is not by itself proof of a deployed
+   or promoted image — verify the promoted quay tag and the running
    staging revision before relying on either fix.
 2. Model and services auth: verify the dispatcher's model gateway route
    allows `gpt-6.1-sol`/`gpt-6.1-terra` for this agent, and complete the
@@ -78,17 +104,28 @@ and app-interface registration are untouched.
    inside a HyperShell sandbox, plus `node`/`go`, MCP exposure, native
    subagents, and skills. Screenshots need both sides compatible at runtime:
    the fixed upload helper ships in the browser preset inside this
-   repository's runner image (rebuilt from `f23332e`+), while the service
+   repository's runner image (rebuilt from `d33b895`+), while the service
    gateway route and the upload-only sandbox permission ship in the
    dispatcher image; the legacy unauthenticated upload flow is unchanged.
    Staging checks of the actual upload and the returned asset link are still
    required.
-4. Live workflow: run a no-work cycle (no sandbox starts) and one
+4. Runtime layout: the stage dispatcher was observed running with
+   `AGENT_DISPATCHER_RUNTIME_LAYOUT=private` (runtime source
+   `/opt/rehor/app`, parent `/tmp`) on 2026-12-03; recheck the deployed
+   layout immediately before enrollment. An independent preflight audit
+   confirmed this profile loads correctly from the baked `BOT_CONFIG_PATH`
+   under the private runtime, while a legacy runtime without
+   `BOT_CONFIG_REPO` can silently fall back to `jira-sprint`, so this
+   repository's runner image must be built and verified private-layout
+   ready before enrollment. Not every dispatcher or runner image supports
+   the private layout — verify the deployed configuration instead of
+   assuming it.
+5. Live workflow: run a no-work cycle (no sandbox starts) and one
    representative jira-kanban work cycle in an approved test context, covering
    claim, implementation, PR creation, feedback, and cleanup. Never run the
    dispatcher and the legacy deployment against this instance at the same
    time; scale the legacy deployment to zero before dispatcher cutover.
-5. Human review of the profile diff, identities, schedule, model routing,
+6. Human review of the profile diff, identities, schedule, model routing,
    image reference, and rollback readiness. app-interface/GitOps enrollment is
    a separate change.
 
