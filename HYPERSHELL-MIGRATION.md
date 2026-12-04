@@ -29,7 +29,8 @@ and app-interface registration are untouched.
   evaluation — the `a113ed3` state originally proposed by konflux PR #27 —
   plus the merged rehor PR #678 fixes: the deployment-provided Jira bot
   identity as the default for the shared sprint/kanban preflights, and the
-  browser preset screenshot upload helper wired to the service gateway — the
+  browser preset screenshot upload helper wired to the service gateway
+  (capability retained; not a cutover gate for this profile) — the
   merged rehor PR #679 change: the profile's approved non-secret `env`
   reaches the registered TypeScript preflights as one read-only `instanceEnv`
   unit — `f23332e`, which adds rehor #680 (more registered TypeScript
@@ -66,6 +67,27 @@ and app-interface registration are untouched.
     allowlist already includes it
     (`OPENAI_ALLOWED_MODELS=gpt-6.1-sol,gpt-6-luna,gpt-6.1-terra`).
 
+## Observed business scope
+
+This dispatcher profile follows the scope the legacy instance actually
+exercised, not every capability the tooling happens to configure. Evidence
+from the retained history (bounded sample, not a complete record):
+
+- 3428 retained cycle summaries and 26 sampled transcripts show no UI or E2E
+  work; 81 labeled Jira issues contain zero `repo:insights-chrome` entries.
+- The shared fork account means real insights-chrome UI/E2E PRs are
+  attributed to `hcc-ai-bot` (Framework), not to this orchestrator.
+
+Caveat: this is bounded, sample-based history — a previously completed audit
+did not sample older history — so it demonstrates absence of UI/E2E
+responsibility in the observed corpus, not that UI work can never occur.
+Consequently no new Vault/SSO or browser-egress change is warranted for this
+migration, and UI/E2E must not be turned into a cutover gate merely because
+the browser tooling is configured. The `browser` and `patternfly-mcp` presets
+and the existing agent roles stay as configured; this draft removes no
+capability. If UI/E2E responsibility is ever intended, treat it as a separate
+explicit decision with its own auth, egress, and verification gates.
+
 ## Gates before cutover
 
 1. Rehor core: rehor PR #678 (bot-assigned Jira intake, sandbox screenshot
@@ -100,15 +122,16 @@ and app-interface registration are untouched.
    declares no `with.email`
    override (an explicit non-blank one would still win). Without the
    deployment identity, candidate selection stays unassigned-only.
-3. Sandbox runtime: validate the `browser` and `patternfly-mcp` env presets
+3. Runner boot and backend workflows: validate that the runner image boots
+   and resolves this profile (registry/discovery, baked `BOT_CONFIG_PATH`)
    inside a HyperShell sandbox, plus `node`/`go`, MCP exposure, native
-   subagents, and skills. Screenshots need both sides compatible at runtime:
-   the fixed upload helper ships in the browser preset inside this
-   repository's runner image (rebuilt from `d33b895`+), while the service
-   gateway route and the upload-only sandbox permission ship in the
-   dispatcher image; the legacy unauthenticated upload flow is unchanged.
-   Staging checks of the actual upload and the returned asset link are still
-   required.
+   subagents, and skills, and validate the relevant backend workflows in an
+   approved test context. The `browser` and `patternfly-mcp` presets and the
+   existing roles remain configured as they are — this migration removes no
+   capability. UI/E2E work is not part of the observed scope (see above), so
+   stage-authenticated UI/E2E and screenshot-upload verification are not
+   cutover gates; if that scope is ever adopted, it needs its own explicit
+   decision and auth/egress review.
 4. Runtime layout: the stage dispatcher was observed running with
    `AGENT_DISPATCHER_RUNTIME_LAYOUT=private` (runtime source
    `/opt/rehor/app`, parent `/tmp`) on 2026-12-03; recheck the deployed
