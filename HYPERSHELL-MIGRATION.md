@@ -74,9 +74,9 @@ and app-interface registration are untouched.
    merged rehor `master` revision and the source pin for this draft. The
    stage dispatcher was observed at `d33b895` on 2026-12-03 and later at
    `463ec7c` (rehor #713) after app-interface !221858 merged; the gate is a
-   deployed stage revision compatible with the pin (strictly containing
-   `d33b895`), not equality, so recheck the running revision before
-   enrollment. Still required: rebuild and promote this repository's runner
+   deployed stage revision that is `d33b895` or a compatible descendant
+   (the exact pin itself is compatible), not equality, so recheck the
+   running revision before enrollment. Still required: rebuild and promote this repository's runner
    image from the same revision with the OpenCode V2 closure. The profile
    deliberately keeps the `latest` image tag, matching fleet convention:
    before enrollment, confirm `latest` resolves to the promoted build
@@ -120,19 +120,31 @@ and app-interface registration are untouched.
    ready before enrollment. Not every dispatcher or runner image supports
    the private layout — verify the deployed configuration instead of
    assuming it.
-5. Live workflow: run a no-work cycle (no sandbox starts) and one
+5. Legacy shutdown: scaling the legacy deployment to zero is not durable on
+   its own — an active `ScaledObject` will resurrect the Deployment. Add and
+   merge the durable KEDA pause (`paused-replicas: "0"`) through draft PR #30
+   and app-interface !221871, then verify the `ScaledObject` reports
+   `Paused=True` and the legacy pod count is zero. This durable pause, not a
+   one-off replica scale, is the prerequisite for enrollment; verify it
+   immediately before !221872 enrolls this repository in the dispatcher.
+6. Live workflow: run a no-work cycle (no sandbox starts) and one
    representative jira-kanban work cycle in an approved test context, covering
    claim, implementation, PR creation, feedback, and cleanup. Never run the
    dispatcher and the legacy deployment against this instance at the same
-   time; scale the legacy deployment to zero before dispatcher cutover.
-6. Human review of the profile diff, identities, schedule, model routing,
+   time.
+7. Human review of the profile diff, identities, schedule, model routing,
    image reference, and rollback readiness. app-interface/GitOps enrollment is
    a separate change.
 
 ## Rollback
 
-Remove this repository from the dispatcher's configured repository list and
-let in-flight sessions drain. Keep the previous runner image and the legacy
-deployment (including KEDA window and image digest) available; restore
-replicas if the legacy path was paused. The legacy deploy template is
-untouched by this draft, so no template rollback is required.
+Order matters. First remove this repository from the dispatcher's configured
+repository list and let in-flight sessions drain. Only then remove the KEDA
+pause from the legacy deployment (revert the `paused-replicas: "0"` change from
+PR #30 / app-interface !221871) and verify the `ScaledObject` leaves
+`Paused=True` and the cron window resumes the legacy replicas as expected.
+Restoring replicas while the dispatcher still lists this repository would run
+both runtimes against the instance. Keep the previous runner image and the
+legacy deployment (including the KEDA window and image digest) available. The
+legacy deploy template is untouched by this draft, so no template rollback is
+required.
